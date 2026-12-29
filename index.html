@@ -1,0 +1,834 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#07070a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>My Planner</title>
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" href="./icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#07070a;
+  --card:rgba(20,20,24,.78);
+  --card2:rgba(32,32,38,.72);
+  --line:rgba(255,255,255,.10);
+  --y:#ffb830;
+  --y2:#ff7a18;
+  --w:#f5f5f7;
+  --mut:#9ca3af;
+  --dim:.72;
+  --btn:#18181d;
+  --shadow:0 14px 36px rgba(0,0,0,.45);
+}
+body.light{
+  color-scheme:light;
+  --bg:#e9ecf2;
+  --card:rgba(255,255,255,.86);
+  --card2:rgba(240,242,247,.9);
+  --line:rgba(15,23,42,.09);
+  --w:#0f172a;
+  --mut:#64748b;
+  --btn:#ffffff;
+  --shadow:0 14px 34px rgba(15,23,42,.07);
+}
+:root{--uiScale:1;--logoSz:34px;--padSz:16px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--w);font:calc(15px * var(--uiScale))/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh;overscroll-behavior-y:contain}
+body::after{
+  content:'';position:fixed;inset:0;z-index:-2;pointer-events:none;
+  background:radial-gradient(circle at 88% 8%, color-mix(in srgb, var(--y) 22%, transparent), transparent 44%),
+             radial-gradient(circle at 12% 90%, color-mix(in srgb, var(--y2) 14%, transparent), transparent 42%);
+}
+body.has-bg{background-size:var(--bgFit,cover);background-position:var(--bgPos,center);background-repeat:no-repeat;background-attachment:fixed}
+@media (hover:none){body.has-bg{background-attachment:scroll}}
+body.has-bg::before{content:'';position:fixed;inset:0;background:rgba(0,0,0,var(--dim));z-index:-1;pointer-events:none}
+body.light.has-bg::before{background:rgba(255,255,255,calc(var(--dim) * .65))}
+
+/* Layout: Sidebar on Desktop, Floating One-UI Pill on S23 Mobile */
+.shell{display:flex;max-width:1160px;margin:0 auto;min-height:100vh;padding:max(12px,env(safe-area-inset-top)) 14px calc(92px + env(safe-area-inset-bottom))}
+.side{width:210px;flex-shrink:0;position:sticky;top:16px;height:calc(100vh - 32px);display:flex;flex-direction:column;gap:6px;padding:16px 12px;margin-right:16px;background:var(--card);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid var(--line);border-radius:24px;box-shadow:var(--shadow)}
+.brand{display:flex;align-items:center;gap:10px;padding:4px 8px 14px;border-bottom:1px solid var(--line);margin-bottom:6px}
+.brand img{width:var(--logoSz);height:var(--logoSz);border-radius:10px;transition:.2s ease}
+.brand b{font-size:1.1rem;letter-spacing:-.2px}
+.navbtn{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:11px 14px;border-radius:14px;border:1px solid transparent;background:transparent;color:var(--mut);font-weight:600;transition:.18s ease}
+.navbtn:hover{color:var(--w);background:var(--card2)}
+.navbtn.on{background:linear-gradient(135deg,var(--y),var(--y2));color:#000;box-shadow:0 6px 18px color-mix(in srgb,var(--y) 30%,transparent)}
+body.light .navbtn.on,body.light .on,body.light .mnav button.on{background:#111318;color:#fff;box-shadow:0 6px 18px rgba(0,0,0,.16)}
+body.light .topbar h1{background:none;-webkit-text-fill-color:#111318;color:#111318}
+body.light h2{color:#111318}
+.maincol{flex:1;min-width:0}
+
+/* Top bar */
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.topbar h1{margin:0;font-size:1.55rem;letter-spacing:-.4px;background:linear-gradient(90deg,var(--w),var(--y));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;background:var(--card);border:1px solid var(--line);font-size:.82rem;color:var(--mut)}
+
+/* Controls */
+button,input,select{font:inherit;color:var(--w);background:var(--btn);border:1px solid var(--line);border-radius:12px;padding:9px 12px;min-width:0;min-height:42px;transition:.15s ease}
+button{cursor:pointer}
+button:active{transform:scale(.97)}
+button:hover{border-color:var(--y)}
+.on{background:linear-gradient(135deg,var(--y),var(--y2));color:#000;border-color:transparent;font-weight:700}
+.ab{background:var(--w);color:var(--bg);font-weight:700}
+.sel{outline:2px solid var(--y);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0;align-items:center}
+.row .grow{flex:1}
+.bento{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.bento .full{grid-column:1/-1}
+.card{background:var(--card);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid var(--line);border-radius:22px;padding:var(--padSz);margin:10px 0;box-shadow:var(--shadow)}
+.bento .card{margin:0}
+h2{font-size:1rem;color:var(--y);margin:0 0 10px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+small,.mut{color:var(--mut)}
+
+/* Music-Wave Rings & Charts */
+.meters{display:flex;justify-content:space-around;flex-wrap:wrap;gap:14px;text-align:center}
+.wavering{position:relative;width:104px;height:104px;margin:0 auto 6px;display:grid;place-items:center}
+.wavering svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+.wavering .wavebar{stroke-linecap:round;transition:stroke .25s ease}
+.wavering .wavebar.lit{animation:wavePulse 2.2s ease-in-out infinite}
+@keyframes wavePulse{0%,100%{opacity:1}50%{opacity:.55}}
+.wavering b{position:relative;font-size:1.12rem;font-weight:800;letter-spacing:-.3px}
+.bars{display:flex;align-items:flex-end;gap:8px;height:82px;padding-top:10px}
+.barcol{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;justify-content:flex-end}
+.bar{width:100%;max-width:34px;border-radius:8px 8px 4px 4px;background:linear-gradient(180deg,var(--y),color-mix(in srgb,var(--y) 25%,transparent));min-height:6px;transition:height .3s ease}
+
+/* Fintech-style Savings Card */
+.paycard{background:linear-gradient(135deg,color-mix(in srgb,var(--y) 24%,#111),#141418 65%,color-mix(in srgb,var(--y2) 20%,#111));border:1px solid color-mix(in srgb,var(--y) 35%,var(--line));border-radius:22px;padding:18px;color:#fff;position:relative;overflow:hidden}
+body.light .paycard{color:#fff}
+.paycard .big{font-size:1.95rem;font-weight:800;letter-spacing:-.6px;margin:6px 0}
+
+/* Calendar & Pills */
+input[type=checkbox]{width:22px;height:22px;min-height:22px;accent-color:var(--y);flex-shrink:0}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;text-align:center}
+.cal button{padding:8px 0;min-height:38px;border-radius:10px}
+.pill{display:inline-block;padding:2px 9px;border-radius:999px;background:var(--card2);border:1px solid var(--line);font-size:.8rem}
+.warn{color:#ff7b7b;margin:6px 0}
+.toast{position:fixed;bottom:calc(84px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:linear-gradient(135deg,var(--y),var(--y2));color:#000;font-weight:700;padding:9px 18px;border-radius:999px;z-index:40;box-shadow:0 8px 24px rgba(0,0,0,.45)}
+.lock-screen{max-width:400px;margin:60px auto}
+.swatches{display:flex;gap:10px;flex-wrap:wrap}
+.swatch{width:32px;height:32px;min-height:32px;border-radius:50%;border:2px solid #fff4;padding:0}
+.swatch.active{outline:3px solid var(--w);outline-offset:2px}
+
+/* Mobile S23 Floating Bottom Pill Bar */
+.mnav{display:none}
+@media (max-width:760px){
+  .shell{display:block;padding:max(10px,env(safe-area-inset-top)) 12px calc(92px + env(safe-area-inset-bottom))}
+  .side{display:none}
+  .bento{grid-template-columns:1fr}
+  .mnav{
+    display:flex;position:fixed;left:12px;right:12px;bottom:max(10px,env(safe-area-inset-bottom));z-index:35;
+    background:var(--card);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);
+    border:1px solid var(--line);border-radius:24px;padding:6px;gap:4px;box-shadow:var(--shadow)
+  }
+  .mnav button{flex:1;min-height:46px;padding:6px 4px;border:none;background:transparent;color:var(--mut);border-radius:18px;font-size:.76rem;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+  .mnav button.on{background:linear-gradient(135deg,var(--y),var(--y2));color:#000;font-weight:700}
+}
+body.widget .shell{display:block;max-width:400px;padding:10px}
+body.widget .side,body.widget .mnav,body.widget #foot{display:none!important}
+body.widget .bento{grid-template-columns:1fr}
+</style>
+</head>
+<body>
+<div id="lockScreen" class="card lock-screen" hidden>
+  <h2>🔒 Unlock <span id="lockTitle">My Planner</span></h2>
+  <p class="mut">Enter your username and password to open your planner.</p>
+  <form data-f="unlock">
+    <div class="row"><input class="grow" name="u" placeholder="Username" autocomplete="username" required></div>
+    <div class="row"><input class="grow" type="password" name="p" placeholder="Password" autocomplete="current-password" required></div>
+    <p id="lockErr" class="warn"></p>
+    <div class="row"><button class="on grow">Unlock</button></div>
+  </form>
+</div>
+
+<div id="mainWrap" class="shell">
+  <aside class="side">
+    <div class="brand">
+      <img src="./icon-192.png" alt="Logo">
+      <div><b id="sideTitle">My Planner</b><br><small id="sideSub">Personal Hub</small></div>
+    </div>
+    <div id="sideNav" style="display:flex;flex-direction:column;gap:4px;flex:1"></div>
+    <button type="button" class="navbtn" data-a="widget">🧩 Widget Mode</button>
+  </aside>
+
+  <div class="maincol">
+    <header class="topbar">
+      <div>
+        <h1 id="appTitle">My Planner</h1>
+        <span class="chip" id="greeting">Hi there 👋</span>
+        <span class="chip" id="saveState">✓ Auto-save on</span>
+      </div>
+      <div class="row" style="margin:0">
+        <button data-a="aibox" id="aibtn" class="on" title="Free AI Assistant">✦ AI</button>
+        <button data-a="locknow" id="lbtn" hidden title="Lock planner">🔒</button>
+        <button data-a="widget" id="wbtn" title="Compact Widget Mode">🧩 Widget</button>
+        <button data-a="install" id="ibtn" hidden class="on">⬇ Install App</button>
+      </div>
+    </header>
+    <div id="aiPanel" class="card" hidden style="margin:6px 0 12px">
+      <h2>✦ Planner AI <small class="mut">100% Free · On-Device</small></h2>
+      <form class="row" data-f="ai">
+        <input class="grow" name="q" id="aiIn" placeholder="Try: 'add task Study 1h', 'spent 150 food', 'dark mode', 'attendance'...">
+        <button class="on">Run</button>
+      </form>
+      <div id="aiOut" class="mut" style="font-size:.86rem;margin-top:6px">Say "help" to see all commands I can run for you.</div>
+    </div>
+    <p id="bday" class="mut" style="margin:4px 0 10px;font-size:.88rem"></p>
+    <p id="warn" class="warn"></p>
+    <main id="app"></main>
+    <div class="row" id="foot" style="margin-top:14px">
+      <button data-a="share" class="on">Save to Drive / Share</button>
+      <button data-a="export">Save backup</button>
+      <button data-a="import">Load backup</button>
+      <input type="file" id="file" accept=".json" hidden>
+    </div>
+  </div>
+</div>
+
+<nav class="mnav" id="mnav"></nav>
+<div id="toast" class="toast" hidden></div>
+
+<script>
+const $=id=>document.getElementById(id),KEY='myPlanner',t=(id,n)=>({id,n});
+const uid=()=>Date.now()+Math.floor(Math.random()*1000);
+const base=()=>({
+  title:'My Planner',
+  accent:'#ffb830',
+  uiMode:'light',
+  tasks:{
+    d:[t(1,'Study for exam (2 hours)'),t(2,'Maths practice'),t(3,'Video editing practice'),t(4,'Exercise')],
+    w:[t(5,'Full mock test'),t(6,'Post 2 reels')],
+    m:[t(8,'Revise weak topics'),t(9,'Update portfolio')]
+  },
+  done:{},rate:{},money:[],goal:0,att:{},
+  subs:['Subject 1','Subject 2','Subject 3','Subject 4','Subject 5','Lab 1','Lab 2','Lab 3'],
+  bd:[['Mom',0,10],['Reetu',4,29]],
+  travel:[],
+  theme:{mode:'auto',board:'',pics:[],dim:55,cardOp:78,fit:'cover',pos:'center',day:'',bg:''},
+  sizes:{ui:100,logo:34,pad:16},
+  auth:{enabled:false,user:'',hash:''}
+});
+
+const params=new URLSearchParams(location.search);
+let data=base(),canSave=true,tab=params.get('tab')||'plan',widgetMode=params.get('mode')==='widget',sel=new Date(),ad=new Date();
+let geoDraft={lat:'',lng:'',place:'',acc:'',status:''},deferredPrompt=null;
+let unlocked=sessionStorage.getItem('myPlannerUnlocked')==='1';
+
+const fail=()=>{canSave=false;$('warn').textContent='Data cannot be saved here. Host on HTTPS/localhost or open in Chrome.'};
+try{
+  const s=localStorage.getItem(KEY);
+  if(s){
+    const parsed=JSON.parse(s);
+    data={...base(),...parsed};
+    data.theme={...base().theme,...(parsed.theme||{})};
+    data.sizes={...base().sizes,...(parsed.sizes||{})};
+    data.auth={...base().auth,...(parsed.auth||{})};
+    if(!Array.isArray(data.travel))data.travel=[];
+    if(!Array.isArray(data.bd))data.bd=base().bd;
+    if(!Array.isArray(data.subs)||!data.subs.length)data.subs=base().subs;
+  }
+}catch(e){fail()}
+
+const save=()=>{
+  if(!canSave)return;
+  try{
+    localStorage.setItem(KEY,JSON.stringify(data));
+    const s=$('saveState');
+    if(s){s.textContent='✓ Auto-saved';clearTimeout(s._t);s._t=setTimeout(()=>s.textContent='✓ Auto-save on',1400)}
+  }catch(e){fail()}
+};
+
+const toast=(msg)=>{const el=$('toast');el.textContent=msg;el.hidden=false;clearTimeout(el._t);el._t=setTimeout(()=>el.hidden=true,2200)};
+const MN='Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
+const pad=n=>String(n).padStart(2,'0'),ym=(y,m)=>y+'-'+pad(m+1),iso=d=>ym(d.getFullYear(),d.getMonth())+'-'+pad(d.getDate());
+const dim=(y,m)=>new Date(y,m+1,0).getDate(),range=(a,b)=>Array.from({length:b-a+1},(_,i)=>a+i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const btn=(a,v,label,c='')=>`<button type="button" data-a="${a}" data-v="${esc(v)}" class="${c}">${label}</button>`;
+const pct=([a,b])=>b?Math.round(a*100/b):0;
+const ring=(p,l)=>{
+  const n=28,lit=Math.round((Math.min(p,100)/100)*n);
+  const bars=Array.from({length:n},(_,i)=>{
+    const ang=(i/n)*Math.PI*2;
+    const wave=i<lit?(4+(Math.sin(i*1.7)+1)*3.2):2.5;
+    const r1=35,r2=r1+wave;
+    const x1=(50+r1*Math.cos(ang)).toFixed(1),y1=(50+r1*Math.sin(ang)).toFixed(1);
+    const x2=(50+r2*Math.cos(ang)).toFixed(1),y2=(50+r2*Math.sin(ang)).toFixed(1);
+    const isLit=i<lit;
+    const stroke=isLit?(data.uiMode==='light'?'#111318':'var(--y)'):'var(--line)';
+    return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${stroke}" stroke-width="2.6" class="wavebar ${isLit?'lit':''}" style="animation-delay:${(i*0.06).toFixed(2)}s"/>`;
+  }).join('');
+  return `<div><div class="wavering"><svg viewBox="0 0 100 100">${bars}</svg><b>${p}%</b></div><small>${l}</small></div>`;
+};
+const count=(type,keys)=>[keys.reduce((s,k)=>s+data.tasks[type].filter(x=>data.done[x.id+'|'+k]).length,0),data.tasks[type].length*keys.length];
+const add=(...a)=>a.reduce((s,x)=>[s[0]+x[0],s[1]+x[1]],[0,0]);
+const list=(type,key,title)=>`<div class="card"><h2>${title}</h2>${data.tasks[type].map(x=>`<div class="row"><input type="checkbox" data-a="tick" data-v="${x.id}|${key}" ${data.done[x.id+'|'+key]?'checked':''} aria-label="Done"><input class="grow" data-name="${type}|${x.id}" value="${esc(x.n)}" aria-label="Task">${btn('del',type+'|'+x.id,'✕')}</div>`).join('')}<form class="row" data-f="${type}"><input class="grow" name="n" placeholder="New task" required><button class="on">Add</button></form></div>`;
+
+async function hashPass(user,pass){
+  const raw=`${user.trim().toLowerCase()}::${pass}`;
+  if(crypto?.subtle){
+    const buf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(raw));
+    return Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,'0')).join('');
+  }
+  let h=0;for(let i=0;i<raw.length;i++)h=(Math.imul(31,h)+raw.charCodeAt(i))|0;
+  return String(h);
+}
+
+function widgetView(){
+  const todayKey=iso(new Date());
+  const dp=pct(count('d',[todayKey]));
+  const totalMoney=data.money.reduce((s,x)=>s+x.a,0);
+  const attStats=data.subs.map((s,i)=>{const v=Object.values(data.att).map(o=>o[i]);return[v.filter(x=>x=='P').length,v.filter(x=>x=='P'||x=='A').length]});
+  const attPct=pct(add([0,0],...attStats));
+  const lastTrip=data.travel[0];
+  return `<div class="bento">
+    <div class="card meters">${ring(dp,'Today')}${ring(attPct,'Attendance')}</div>
+    <div class="paycard">
+      <small style="opacity:.8">TOTAL SAVINGS</small>
+      <div class="big">₹${totalMoney.toLocaleString('en-IN')}</div>
+      <div class="row" style="margin:6px 0 0"><span class="grow" style="opacity:.85">📍 ${lastTrip?esc(lastTrip.place):'No location yet'}</span></div>
+      <div class="row" style="margin-top:10px"><button type="button" class="on grow" data-a="quickloc">📍 Local Check-in</button></div>
+      ${geoDraft.status?`<small style="display:block;margin-top:6px;opacity:.85">${esc(geoDraft.status)}</small>`:''}
+    </div>
+    <div class="full">${list('d',todayKey,'Today’s Quick Tasks')}</div>
+  </div>`;
+}
+
+function plan(){
+  const y=sel.getFullYear(),m=sel.getMonth(),d=sel.getDate(),q=Math.floor(m/3),w=Math.ceil(d/7),n=dim(y,m),weeks=Math.ceil(n/7),mk=ym(y,m);
+  const dk=i=>mk+'-'+pad(i),days=range(1,n).map(dk),wdays=days.slice(w*7-7,w*7);
+  const dp=pct(count('d',[iso(sel)])),wp=pct(add(count('d',wdays),count('w',[mk+'-W'+w]))),mp=pct(add(count('d',days),count('w',range(1,weeks).map(i=>mk+'-W'+i)),count('m',[mk])));
+  const bd=i=>data.bd.some(b=>b[1]==m&&b[2]==i)?' 🎂':'';
+  const r=days.map(k=>data.rate[k]).filter(Boolean),sum=r.reduce((a,b)=>a+b,0),avg=r.length?sum/r.length:0;
+  const verdict=!r.length?'Abhi koi rating nahi hai.':avg>=4.5?'Zabardast!':avg>=3.5?'Bahut accha.':avg>=2.5?'Theek hai, thoda aur push.':'Agla din naya mauka hai.';
+  const starCounts=[5,4,3,2,1].map(s=>r.filter(x=>x==s).length);
+  const maxStar=Math.max(1,...starCounts);
+  return `<div class="bento">
+    <div class="card full">
+      <div class="row">${btn('year',-1,'‹')}<b>${y}</b>${btn('year',1,'›')}${btn('today',0,'Today','on')}</div>
+      <div class="row">${range(0,3).map(i=>btn('q',i,`Q${i+1} ${MN[i*3]}–${MN[i*3+2]}`,i==q?'on':'')).join('')}</div>
+      <div class="row">${range(q*3,q*3+2).map(i=>btn('month',i,MN[i],i==m?'on':'')).join('')}</div>
+      <div class="row">${range(1,weeks).map(i=>btn('week',i,'W'+i,i==w?'on':'')).join('')}</div>
+      <div class="row">${range(w*7-6,Math.min(w*7,n)).map(i=>btn('day',i,new Date(y,m,i).toLocaleDateString('en-IN',{weekday:'short'})+' '+i+bd(i),i==d?'on':'')).join('')}</div>
+    </div>
+    <div class="card meters">${ring(dp,'Day '+d)}${ring(wp,'Week '+w)}${ring(mp,MN[m])}</div>
+    <div class="card">
+      <h2>Aaj ki rating, ${d} ${MN[m]}</h2>
+      <div class="row">${range(1,5).map(i=>btn('rate',i,'★ '+i,data.rate[iso(sel)]==i?'on':'')).join('')}</div>
+      <div class="bars">${[5,4,3,2,1].map((s,idx)=>`<div class="barcol"><small>${starCounts[idx]}</small><div class="bar" style="height:${Math.max(10,Math.round(starCounts[idx]*100/maxStar))}%"></div><small>${s}★</small></div>`).join('')}</div>
+    </div>
+    <div class="full">${list('d',iso(sel),'Daily work')}</div>
+    ${list('w',mk+'-W'+w,'Week '+w+' work')}
+    ${list('m',mk,MN[m]+' work')}
+    <div class="card full">
+      <h2>${MN[m]} result ${iso(new Date())>dk(n)?'(final)':'(abhi tak)'}</h2>
+      <div class="row"><div class="meters">${ring(Math.round(avg*20),avg.toFixed(1)+'/5')}</div><div class="grow"><p style="margin:0 0 4px"><b>${verdict}</b></p><small>${r.length} din rate kiye · Total ${sum}/${r.length*5}</small></div></div>
+    </div>
+  </div>`;
+}
+
+function money(){
+  const total=data.money.reduce((s,x)=>s+x.a,0),mon=data.money.filter(x=>x.d.startsWith(iso(new Date()).slice(0,7))).reduce((s,x)=>s+x.a,0),f=v=>'₹'+v.toLocaleString('en-IN');
+  const goalPct=data.goal?Math.max(0,Math.round(total*100/data.goal)):0;
+  return `<div class="bento">
+    <div class="paycard">
+      <small style="opacity:.8">TOTAL BALANCE</small>
+      <div class="big">${f(total)}</div>
+      <small style="opacity:.85">Is mahine: ${f(mon)} · Goal ${goalPct}%</small>
+      <div class="row" style="margin-top:12px"><span style="opacity:.8">Goal ₹</span><input type="number" id="goal" value="${data.goal||''}" min="0" style="background:rgba(0,0,0,.35);color:#fff;border-color:rgba(255,255,255,.2);width:130px"></div>
+    </div>
+    <div class="card meters">${ring(goalPct,'Goal Progress')}</div>
+    <div class="card full">
+      <h2>Add Transaction</h2>
+      <form class="row" data-f="money"><input type="date" name="d" value="${iso(new Date())}" required><input type="number" name="a" placeholder="Amount (- for expense)" required><input class="grow" name="n" placeholder="Note"><button class="on">Add</button></form>
+      ${[...data.money].sort((a,b)=>b.d.localeCompare(a.d)).map(x=>`<div class="row" style="border-top:1px solid var(--line);padding-top:8px"><span class="grow">${esc(x.d)} · <b>${esc(x.n||'Entry')}</b></span><b>${f(x.a)}</b>${btn('unsave',x.id,'✕')}</div>`).join('')}
+    </div>
+  </div>`;
+}
+
+function attendance(){
+  const y=ad.getFullYear(),m=ad.getMonth(),mk=ym(y,m),key=iso(ad),day=data.att[key]||{};
+  const look=k=>{const v=Object.values(data.att[k]||{});return v.includes('A')?'ab':v.includes('P')?'on':''};
+  const cells='<span></span>'.repeat(new Date(y,m,1).getDay())+range(1,dim(y,m)).map(i=>{const k=mk+'-'+pad(i),v=Object.values(data.att[k]||{});return btn('adate',i,i+(v.length&&!look(k)?' –':''),look(k)+(k==key?' sel':''))}).join('');
+  const stats=data.subs.map((s,i)=>{const v=Object.values(data.att).map(o=>o[i]);return[v.filter(x=>x=='P').length,v.filter(x=>x=='P'||x=='A').length]});
+  return `<div class="bento">
+    <div class="card">
+      <div class="row">${btn('amon',-1,'‹')}<b>${MN[m]} ${y}</b>${btn('amon',1,'›')}</div>
+      <div class="cal">${'Sun Mon Tue Wed Thu Fri Sat'.split(' ').map(x=>`<small>${x}</small>`).join('')}${cells}</div>
+      <small class="mut" style="display:block;margin-top:8px">Accent = present · White = absent · – = no class</small>
+    </div>
+    <div class="card">
+      <h2>Overall Attendance</h2>
+      <div class="meters">${ring(pct(add([0,0],...stats)),'Overall')}</div>
+      ${data.subs.map((s,i)=>`<div class="row"><span class="grow">${esc(s)}</span><b>${stats[i][1]?pct(stats[i])+'%':'–'}</b><small>${stats[i][0]}/${stats[i][1]}${stats[i][1]&&pct(stats[i])<75?', <75%':''}</small></div>`).join('')}
+    </div>
+    <div class="card full">
+      <h2>${ad.getDate()} ${MN[m]} ki classes</h2>
+      <div class="row">${btn('all','P','All present','on')}${btn('all','N','No class today')}</div>
+      ${data.subs.map((s,i)=>`<div class="row"><input class="grow" data-sub="${i}" value="${esc(s)}" aria-label="Subject name">${[['P','Present'],['A','Absent'],['N','No class']].map(([c,l])=>btn('mark',i+'|'+c,l,day[i]==c?(c=='A'?'ab':'on'):'')).join('')}</div>`).join('')}
+    </div>
+  </div>`;
+}
+
+function travel(){
+  const totalCost=data.travel.reduce((s,x)=>s+(+x.cost||0),0);
+  const f=v=>'₹'+v.toLocaleString('en-IN');
+  const recent=[...new Set(data.travel.map(x=>x.place).filter(Boolean))].slice(0,5);
+  return `<div class="bento">
+    <div class="card full">
+      <h2>📍 Travel & Location <small class="mut">100% Private · Device Only</small></h2>
+      <div class="row">
+        <button type="button" class="on" data-a="getloc">Fetch GPS (Local Only)</button>
+        <small class="mut">${esc(geoDraft.status||'Coordinates never leave your device.')}</small>
+      </div>
+      ${recent.length?`<div class="row"><small class="mut">Quick fill:</small>${recent.map(p=>btn('fillplace',p,esc(p))).join('')}</div>`:''}
+      <form data-f="travel">
+        <div class="row">
+          <input type="date" name="d" value="${iso(new Date())}" required>
+          <select name="cat"><option>Trip</option><option>Commute</option><option>Work</option><option>Food</option><option>Stay</option><option>Other</option></select>
+          <input type="number" name="cost" placeholder="Cost ₹ (optional)" min="0">
+        </div>
+        <div class="row"><input class="grow" name="place" value="${esc(geoDraft.place)}" placeholder="Place / City / Area" required></div>
+        <div class="row"><input class="grow" name="lat" value="${esc(geoDraft.lat)}" placeholder="Latitude (optional)"><input class="grow" name="lng" value="${esc(geoDraft.lng)}" placeholder="Longitude (optional)"></div>
+        <div class="row"><input class="grow" name="note" placeholder="Trip note"><button class="on">Save Travel Log</button></div>
+      </form>
+    </div>
+    <div class="card full">
+      <h2>Travel History (${data.travel.length} · ${f(totalCost)})</h2>
+      ${!data.travel.length?'<p class="mut">Abhi koi travel entry nahi hai.</p>':data.travel.map(x=>`
+        <div class="row" style="border-top:1px solid var(--line);padding-top:8px">
+          <div class="grow">
+            <b>${esc(x.place)}</b> <span class="pill">${esc(x.cat||'Trip')}</span>
+            ${x.cost?`<span class="pill">${f(+x.cost)}</span>`:''}
+            <div class="mut" style="font-size:.84rem">${esc(x.d)}${x.time?' · '+esc(x.time):''}${x.note?' · '+esc(x.note):''}</div>
+            ${x.lat&&x.lng?`<small class="mut">📌 ${esc(x.lat)}, ${esc(x.lng)}</small>`:''}
+          </div>
+          ${btn('untravel',x.id,'✕')}
+        </div>`).join('')}
+    </div>
+  </div>`;
+}
+
+function settings(){
+  const colors=[['#ffb830','Amber'],['#ffd400','Yellow'],['#00e5ff','Cyan'],['#10b981','Emerald'],['#ff4081','Rose']];
+  const sz=data.sizes||base().sizes;
+  return `<div class="bento">
+    <div class="card">
+      <h2>🌓 Appearance (Dark / Light)</h2>
+      <div class="row">
+        <button type="button" class="${data.uiMode!=='light'?'on':''}" data-a="uimode" data-v="dark">🌙 Dark Mode</button>
+        <button type="button" class="${data.uiMode==='light'?'on':''}" data-a="uimode" data-v="light">☀️ Light Mode</button>
+      </div>
+      <div class="row">
+        <span>Accent</span>
+        <div class="swatches">${colors.map(([hex,name])=>`<button type="button" class="swatch ${data.accent===hex?'active':''}" style="background:${hex}" data-a="accent" data-v="${hex}" title="${name}"></button>`).join('')}</div>
+      </div>
+      <div class="row">
+        <span>App Name</span>
+        <input class="grow" id="titleIn" value="${esc(data.title)}" placeholder="My Planner">
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>📐 Icons & Logs Size Tools</h2>
+      <div class="row"><span class="grow">Text & Icon Scale (${sz.ui}%)</span><input type="range" id="uiScaleRange" min="85" max="125" value="${sz.ui}" style="width:150px;padding:0"></div>
+      <div class="row"><span class="grow">Logo Size (${sz.logo}px)</span><input type="range" id="logoSzRange" min="24" max="54" value="${sz.logo}" style="width:150px;padding:0"></div>
+      <div class="row"><span class="grow">Log Card Padding (${sz.pad}px)</span><input type="range" id="padSzRange" min="10" max="26" value="${sz.pad}" style="width:150px;padding:0"></div>
+      <div class="row"><button type="button" data-a="resetsizes">Reset Sizes</button></div>
+    </div>
+
+    <div class="card full">
+      <h2>🎨 Pinterest & Clear Background</h2>
+      <form class="row" data-f="theme">
+        <input class="grow" name="board" value="${esc(data.theme.board)}" placeholder="Public Pinterest board URL (e.g. https://pinterest.com/user/board/)">
+        <button class="on">Save & Fetch</button>
+      </form>
+      <div class="row">
+        <button type="button" data-a="newbg">Next Wallpaper</button>
+        <button type="button" data-a="clearbg">Solid Background</button>
+        <select id="bgFitSel" title="Image Fit">
+          <option value="cover" ${data.theme.fit!=='contain'?'selected':''}>Auto-Fit (Cover)</option>
+          <option value="contain" ${data.theme.fit==='contain'?'selected':''}>Full Image (Contain)</option>
+        </select>
+        <select id="bgPosSel" title="Focus">
+          <option value="center" ${data.theme.pos==='center'?'selected':''}>Center</option>
+          <option value="top" ${data.theme.pos==='top'?'selected':''}>Top Focus</option>
+          <option value="bottom" ${data.theme.pos==='bottom'?'selected':''}>Bottom Focus</option>
+        </select>
+      </div>
+      <div class="row"><span class="grow">Background Dimness (${data.theme.dim}%)</span><input type="range" id="dimRange" min="10" max="92" value="${data.theme.dim}" style="width:160px;padding:0"></div>
+      <div class="row"><span class="grow">Card Opacity (${data.theme.cardOp??78}%)</span><input type="range" id="cardOpRange" min="25" max="100" value="${data.theme.cardOp??78}" style="width:160px;padding:0"></div>
+      <small id="bgStatus" class="mut">Auto-changes daily with high-res crisp Pinterest images.</small>
+    </div>
+
+    <div class="card">
+      <h2>🔒 User & Password Lock</h2>
+      <p class="mut" style="margin-top:0">Status: <b>${data.auth.enabled?'Locked ('+esc(data.auth.user)+')':'Off'}</b>. Data stays strictly on this device.</p>
+      <form data-f="setauth">
+        <div class="row"><input class="grow" name="u" value="${esc(data.auth.user)}" placeholder="Username" required></div>
+        <div class="row"><input class="grow" type="password" name="p" placeholder="${data.auth.enabled?'New Password':'Create Password'}" required><button class="on">${data.auth.enabled?'Update':'Enable'}</button></div>
+      </form>
+      ${data.auth.enabled?`<div class="row"><button type="button" data-a="locknow">🔒 Lock Now</button><button type="button" data-a="disablelock">Disable Lock</button></div>`:''}
+    </div>
+
+    <div class="card">
+      <h2>🎂 Birthdays</h2>
+      ${data.bd.map((b,i)=>`<div class="row"><span class="grow">${esc(b[0])} — ${b[2]} ${MN[b[1]]}</span>${btn('delbd',i,'✕')}</div>`).join('')}
+      <form class="row" data-f="addbd">
+        <input class="grow" name="n" placeholder="Name" required>
+        <select name="m">${MN.map((m,i)=>`<option value="${i}">${m}</option>`).join('')}</select>
+        <input type="number" name="d" min="1" max="31" placeholder="Day" style="width:72px" required>
+        <button class="on">Add</button>
+      </form>
+    </div>
+
+    <div class="card full">
+      <h2>📚 Attendance Subjects</h2>
+      ${data.subs.map((s,i)=>`<div class="row"><input class="grow" data-sub="${i}" value="${esc(s)}">${data.subs.length>1?btn('delsub',i,'✕'):''}</div>`).join('')}
+      <form class="row" data-f="addsub"><input class="grow" name="n" placeholder="New subject" required><button class="on">Add</button></form>
+    </div>
+
+    <div class="card full">
+      <h2>⚠️ Danger Zone</h2>
+      <button type="button" data-a="resetall" style="border-color:#ff7b7b;color:#ff7b7b">Reset All Data</button>
+    </div>
+  </div>`;
+}
+
+function fetchLocation(autoSaveQuick=false){
+  if(!navigator.geolocation){geoDraft.status='Geolocation not supported.';render();return}
+  geoDraft.status='Fetching GPS locally on your device...';
+  render();
+  navigator.geolocation.getCurrentPosition(pos=>{
+    const lat=pos.coords.latitude.toFixed(5),lng=pos.coords.longitude.toFixed(5),acc=Math.round(pos.coords.accuracy);
+    geoDraft.lat=lat;geoDraft.lng=lng;geoDraft.acc=acc;
+    geoDraft.place=geoDraft.place||`Pin (${lat}, ${lng})`;
+    geoDraft.status=`Saved locally: ${lat}, ${lng} (±${acc}m) — never sent to any site.`;
+    if(autoSaveQuick){
+      const now=new Date();
+      data.travel.unshift({id:uid(),d:iso(now),time:now.toTimeString().slice(0,5),cat:'Check-in',cost:0,place:`Pin (${lat}, ${lng})`,lat,lng,note:'Local check-in'});
+      save();toast('Location saved locally!');
+    }
+    render();
+  },err=>{
+    geoDraft.status=err.code===1?'Permission denied. You can type your place manually!':'Error: '+err.message;
+    render();
+  },{enableHighAccuracy:true,timeout:12000,maximumAge:0});
+}
+
+function getDailyGreeting(uname){
+  const name=uname?`, ${uname}`:'';
+  const dayIdx=Math.floor(Date.now()/864e5);
+  const pool=[
+    `Hi${name} 👋 Fresh day, fresh focus!`,
+    `Hey${name} ✨ Let's make today count.`,
+    `Good vibes${name} 🌟 One step at a time.`,
+    `Welcome back${name} 🚀 Ready to crush it?`,
+    `Hi${name} ☕ Coffee up and lock in.`,
+    `Yo${name} ⚡ Small wins build big days.`,
+    `Hey${name} 🎯 Stay sharp, stay consistent.`,
+    `Morning energy${name} ☀️ You've got this.`,
+    `Hi${name} 🔥 Keep the streak alive!`,
+    `Hello${name} 🌿 Calm mind, strong progress.`,
+    `Hey${name} 💡 Focus on what matters most.`,
+    `Hi${name} 🏆 Future you will thank you.`,
+    `Rise & shine${name} 🌅 Let's clear the list.`,
+    `Hey${name} 📈 1% better than yesterday.`,
+    `Hi${name} 🎧 Zone in and flow today.`,
+    `Good to see you${name} 💫 Make it happen.`,
+    `Hey${name} 🧠 Deep work mode activated.`,
+    `Hi${name} ✨ Progress over perfection.`,
+    `Let's go${name} 🏁 Start with the hardest task.`,
+    `Hey${name} 🌊 Smooth pace, steady wins.`,
+    `Hi${name} 📅 Today is full of potential.`,
+    `Hello${name} 💪 Discipline beats mood.`,
+    `Hey${name} 🎨 Create something great today.`,
+    `Hi${name} ⭐ Own your hours today.`,
+    `Welcome${name} 🧭 Eyes on the goal.`,
+    `Hey${name} 📚 Learn, build, repeat.`,
+    `Hi${name} 🚀 Momentum starts right now.`,
+    `Good energy${name} 🔋 Recharge & execute.`,
+    `Hey${name} 🌙 Finish strong today.`,
+    `Hi${name} 🎉 New month, new milestones!`
+  ];
+  return pool[dayIdx%pool.length];
+}
+
+function applyAppearance(){
+  const isLight=data.uiMode==='light';
+  document.body.classList.toggle('light',isLight);
+  const r=document.documentElement.style;
+  const sz=data.sizes||base().sizes;
+  r.setProperty('--y',data.accent||'#ffb830');
+  r.setProperty('--dim',((data.theme.dim??55)/100).toFixed(2));
+  r.setProperty('--uiScale',(sz.ui/100).toFixed(2));
+  r.setProperty('--logoSz',sz.logo+'px');
+  r.setProperty('--padSz',sz.pad+'px');
+  r.setProperty('--bgFit',data.theme.fit||'cover');
+  r.setProperty('--bgPos',data.theme.pos||'center');
+  const op=((data.theme.cardOp??78)/100).toFixed(2);
+  r.setProperty('--card',isLight?`rgba(255,255,255,${op})`:`rgba(20,20,24,${op})`);
+  const title=data.title||'My Planner';
+  document.title=title;
+  $('appTitle').textContent=title;
+  $('sideTitle').textContent=title;
+  $('lockTitle').textContent=title;
+  const uname=(data.auth?.user||'').trim();
+  if($('greeting'))$('greeting').textContent=getDailyGreeting(uname);
+  applyBg();
+}
+
+function render(){
+  const locked=data.auth.enabled&&!unlocked;
+  $('lockScreen').hidden=!locked;
+  $('mainWrap').hidden=locked;
+  $('mnav').hidden=locked||widgetMode;
+  if(locked)return;
+  $('lbtn').hidden=!data.auth.enabled;
+  document.body.classList.toggle('widget',widgetMode);
+  $('wbtn').classList.toggle('on',widgetMode);
+  $('wbtn').textContent=widgetMode?'Full App':'🧩 Widget';
+  const tabs=[['plan','🗓️','Plan'],['save','💰','Savings'],['att','🎓','Attend'],['travel','📍','Travel'],['settings','⚙️','Settings']];
+  $('sideNav').innerHTML=tabs.map(([v,ic,l])=>`<button type="button" class="navbtn ${v==tab?'on':''}" data-a="tab" data-v="${v}"><span>${ic}</span><span>${l}</span></button>`).join('');
+  $('mnav').innerHTML=tabs.map(([v,ic,l])=>`<button type="button" class="${v==tab?'on':''}" data-a="tab" data-v="${v}"><span style="font-size:1.1rem">${ic}</span><span>${l}</span></button>`).join('');
+  $('app').innerHTML=widgetMode?widgetView():tab=='plan'?plan():tab=='save'?money():tab=='att'?attendance():tab=='travel'?travel():settings();
+  const now=new Date(),today=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+  $('bday').textContent=data.bd.map(([n,m,d])=>{let x=new Date(today.getFullYear(),m,d);if(x<today)x.setFullYear(x.getFullYear()+1);const left=Math.round((x-today)/864e5);return '🎂 '+n+' ('+d+' '+MN[m]+'): '+(left?left+' din baaki':'aaj hai!')}).join(' · ');
+}
+
+function go(y,m,from=1,to=dim(y,m)){const n=new Date();sel=n.getFullYear()==y&&n.getMonth()==m&&n.getDate()>=from&&n.getDate()<=to?n:new Date(y,m,from)}
+
+document.onclick=e=>{
+  const b=e.target.closest('[data-a]');if(!b)return;
+  const a=b.dataset.a,v=b.dataset.v,y=sel.getFullYear(),m=sel.getMonth();
+  if(a=='aibox'){$('aiPanel').hidden=!$('aiPanel').hidden;if(!$('aiPanel').hidden)$('aiIn').focus();return}
+  if(a=='locknow'){unlocked=false;sessionStorage.removeItem('myPlannerUnlocked');$('lockErr').textContent='';render();return}
+  if(a=='disablelock'){data.auth.enabled=false;save();toast('Lock disabled');render();return}
+  if(a=='uimode'){data.uiMode=v;save();applyAppearance();render();return}
+  if(a=='resetsizes'){data.sizes=base().sizes;save();applyAppearance();render();toast('Sizes reset');return}
+  if(a=='newbg'){if(data.theme.mode==='none')data.theme.mode=data.theme.board?'pinterest':'auto';loadDailyBg(true);return}
+  if(a=='clearbg'){data.theme.mode='none';data.theme.bg='';save();applyBg();toast('Solid background');return}
+  if(a=='accent'){data.accent=v;save();applyAppearance();render();toast('Color updated');return}
+  if(a=='widget'){widgetMode=!widgetMode;render();return}
+  if(a=='install'&&deferredPrompt){deferredPrompt.prompt();deferredPrompt.userChoice.then(()=>{deferredPrompt=null;$('ibtn').hidden=true});return}
+  if(a=='getloc'){fetchLocation(false);return}
+  if(a=='quickloc'){fetchLocation(true);return}
+  if(a=='fillplace'){geoDraft.place=v;render();return}
+  if(a=='export'){const l=document.createElement('a');l.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));l.download='planner-backup.json';l.click();setTimeout(()=>URL.revokeObjectURL(l.href),1000);return}
+  if(a=='share'){shareBackup();return}
+  if(a=='import'){$('file').click();return}
+  if(a=='resetall'){if(b.textContent!=='Sure? Tap again'){b.textContent='Sure? Tap again';setTimeout(()=>b.textContent='Reset All Data',3000);return}localStorage.removeItem(KEY);data=base();unlocked=true;save();applyAppearance();render();toast('All data reset');return}
+  if((a=='del'||a=='unsave'||a=='untravel'||a=='delbd'||a=='delsub')&&b.textContent=='✕'){b.textContent='Delete?';setTimeout(()=>b.textContent='✕',3000);return}
+  if(a=='tab'){tab=v;window.scrollTo({top:0,behavior:'smooth'})}
+  if(a=='year')go(y+ +v,m);
+  if(a=='today')sel=new Date();
+  if(a=='q'){const n=new Date();go(y,n.getFullYear()==y&&Math.floor(n.getMonth()/3)==v?n.getMonth():v*3)}
+  if(a=='month')go(y,+v);
+  if(a=='week')go(y,m,v*7-6,Math.min(v*7,dim(y,m)));
+  if(a=='day')sel=new Date(y,m,+v);
+  if(a=='tick')b.checked?data.done[v]=1:delete data.done[v];
+  if(a=='rate'){const k=iso(sel);data.rate[k]==v?delete data.rate[k]:data.rate[k]=+v}
+  if(a=='del'){const[tp,id]=v.split('|');data.tasks[tp]=data.tasks[tp].filter(x=>x.id!=id)}
+  if(a=='unsave')data.money=data.money.filter(x=>x.id!=v);
+  if(a=='untravel')data.travel=data.travel.filter(x=>x.id!=v);
+  if(a=='delbd')data.bd.splice(+v,1);
+  if(a=='delsub')data.subs.splice(+v,1);
+  if(a=='amon')ad=new Date(ad.getFullYear(),ad.getMonth()+ +v,1);
+  if(a=='adate')ad=new Date(ad.getFullYear(),ad.getMonth(),+v);
+  if(a=='mark'){const[i,c]=v.split('|'),o=data.att[iso(ad)]||={};o[i]==c?delete o[i]:o[i]=c}
+  if(a=='all')data.att[iso(ad)]=Object.fromEntries(data.subs.map((s,i)=>[i,v]));
+  save();render();
+};
+
+document.onsubmit=async e=>{
+  e.preventDefault();
+  const f=e.target.dataset.f,v=Object.fromEntries(new FormData(e.target));
+  if(f=='ai'){
+    runAI(v.q||'');$('aiIn').value='';return;
+  }
+  if(f=='unlock'){
+    const h=await hashPass(v.u,v.p);
+    if(v.u.trim().toLowerCase()===data.auth.user.trim().toLowerCase()&&h===data.auth.hash){
+      unlocked=true;sessionStorage.setItem('myPlannerUnlocked','1');$('lockErr').textContent='';render();
+    }else{$('lockErr').textContent='Wrong username or password.'}
+    return;
+  }
+  if(f=='setauth'){
+    data.auth.user=v.u.trim();data.auth.hash=await hashPass(v.u,v.p);data.auth.enabled=true;
+    unlocked=true;sessionStorage.setItem('myPlannerUnlocked','1');
+    save();render();toast('Password lock enabled!');return;
+  }
+  if(f=='money'){data.money.push({id:uid(),d:v.d,a:+v.a,n:v.n});toast('Transaction added!')}
+  else if(f=='travel'){
+    const now=new Date();
+    data.travel.unshift({id:uid(),d:v.d,time:now.toTimeString().slice(0,5),cat:v.cat,cost:+v.cost||0,place:v.place,lat:v.lat,lng:v.lng,note:v.note});
+    geoDraft={lat:'',lng:'',place:'',acc:'',status:'Saved!'};toast('Travel log saved!');
+  }
+  else if(f=='theme'){
+    data.theme.board=v.board.trim();data.theme.mode=data.theme.board?'pinterest':'auto';data.theme.pics=[];
+    save();loadDailyBg(true);return;
+  }
+  else if(f=='addbd'){data.bd.push([v.n.trim(),+v.m,+v.d]);toast('Birthday added!')}
+  else if(f=='addsub'){data.subs.push(v.n.trim());toast('Subject added!')}
+  else data.tasks[f].push(t(uid(),v.n));
+  save();render();
+};
+
+document.oninput=e=>{
+  const el=e.target,d=el.dataset;
+  if(el.id=='dimRange'){data.theme.dim=+el.value;save();applyAppearance()}
+  if(el.id=='cardOpRange'){data.theme.cardOp=+el.value;save();applyAppearance()}
+  if(el.id=='uiScaleRange'){data.sizes.ui=+el.value;save();applyAppearance()}
+  if(el.id=='logoSzRange'){data.sizes.logo=+el.value;save();applyAppearance()}
+  if(el.id=='padSzRange'){data.sizes.pad=+el.value;save();applyAppearance()}
+  if(d.name){const[tp,id]=d.name.split('|'),it=data.tasks[tp]?.find(x=>x.id==id);if(it){it.n=el.value;save()}}
+  if(d.sub){data.subs[d.sub]=el.value;save()}
+  if(el.id=='titleIn'){data.title=el.value.trim()||'My Planner';save();$('appTitle').textContent=data.title;$('sideTitle').textContent=data.title;document.title=data.title}
+  if(el.id=='goal'){data.goal=+el.value||0;save()}
+};
+
+document.onchange=async e=>{
+  const el=e.target,d=el.dataset;
+  if(el.id=='bgFitSel'){data.theme.fit=el.value;save();applyAppearance();return}
+  if(el.id=='bgPosSel'){data.theme.pos=el.value;save();applyAppearance();return}
+  if(d.name||d.sub||el.id=='titleIn'){render()}
+  if(el.id=='goal'){data.goal=+el.value||0;save();render()}
+  if(el.id=='file'){
+    try{
+      const j=JSON.parse(await el.files[0].text());if(!j.tasks||!j.done)throw 0;
+      data={...base(),...j};
+      data.theme={...base().theme,...(j.theme||{})};
+      data.auth={...base().auth,...(j.auth||{})};
+      if(!Array.isArray(data.travel))data.travel=[];
+      if(!Array.isArray(data.bd))data.bd=base().bd;
+      save();applyAppearance();render();toast('Backup loaded!');
+    }catch(x){$('warn').textContent='That file is not a planner backup.'}
+    el.value='';
+  }
+};
+
+async function fetchPinterestBoard(boardUrl){
+  const clean=boardUrl.split(/[?#]/)[0].replace(/\/+$/,'');
+  const rss=clean.endsWith('.rss')?clean:clean+'.rss';
+  const res=await fetch('https://api.rss2json.com/v1/api.json?rss_url='+encodeURIComponent(rss));
+  if(!res.ok)throw new Error('Could not reach Pinterest feed');
+  const j=await res.json();
+  const urls=(j.items||[]).map(item=>{
+    const m=(item.description||item.content||'').match(/https:\/\/i\.pinimg\.com\/[^"'\s>]+/);
+    return m?m[0].replace(/\/\d+x\//,'/1200x/'):(item.thumbnail||'');
+  }).filter(Boolean);
+  if(!urls.length)throw new Error('No images found in board');
+  return urls;
+}
+
+function applyBg(){
+  const t=data.theme;
+  if(t.mode==='none'||!t.bg){
+    document.body.classList.remove('has-bg');
+    document.body.style.backgroundImage='';
+    return;
+  }
+  document.body.classList.add('has-bg');
+  document.body.style.backgroundImage=`url("${t.bg}")`;
+}
+
+async function loadDailyBg(forceNew=false){
+  const today=iso(new Date());
+  const t=data.theme;
+  if(t.mode==='none'){applyBg();return}
+  if(!forceNew&&t.day===today&&t.bg){applyBg();return}
+  const st=$('bgStatus');
+  if(t.board){
+    try{
+      if(st)st.textContent='Fetching Pinterest board...';
+      if(!t.pics.length||forceNew)t.pics=await fetchPinterestBoard(t.board);
+      const idx=forceNew?Math.floor(Math.random()*t.pics.length):(Math.floor(Date.now()/864e5)%t.pics.length);
+      t.bg=t.pics[idx];t.day=today;
+      if(st)st.textContent='Using Pinterest board ('+t.pics.length+' pics)';
+      save();applyBg();return;
+    }catch(e){
+      if(st)st.textContent='Pinterest board unavailable — using daily wallpaper.';
+    }
+  }
+  const seed=forceNew?today+'-'+Math.floor(Math.random()*1000):today;
+  t.bg=`https://picsum.photos/seed/${seed}/1080/1920`;
+  t.day=today;
+  save();applyBg();
+}
+
+async function shareBackup(){
+  const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+  const file=new File([blob],'planner-backup.json',{type:'application/json'});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){
+    try{await navigator.share({title:'My Planner Backup',files:[file]});toast('Shared!');return}
+    catch(e){if(e.name==='AbortError')return}
+  }
+  const l=document.createElement('a');l.href=URL.createObjectURL(blob);l.download='planner-backup.json';l.click();setTimeout(()=>URL.revokeObjectURL(l.href),1000);
+  toast('Downloaded backup');
+}
+
+function runAI(raw){
+  const q=raw.trim(),l=q.toLowerCase(),out=$('aiOut');
+  if(!q){out.textContent='Type a command or say "help".';return}
+  const say=m=>{out.textContent=m;toast(m)};
+  let m;
+  if((m=l.match(/^(?:add\s+)?(?:daily\s+)?task[:\s]+(.+)$/i))){
+    const txt=q.replace(/^(?:add\s+)?(?:daily\s+)?task[:\s]+/i,'').trim();
+    data.tasks.d.push(t(uid(),txt));save();tab='plan';render();say('Added daily task: '+txt);return;
+  }
+  if((m=l.match(/^add\s+weekly\s+task[:\s]+(.+)$/i))){
+    const txt=q.replace(/^add\s+weekly\s+task[:\s]+/i,'').trim();
+    data.tasks.w.push(t(uid(),txt));save();tab='plan';render();say('Added weekly task: '+txt);return;
+  }
+  if((m=l.match(/^add\s+monthly\s+task[:\s]+(.+)$/i))){
+    const txt=q.replace(/^add\s+monthly\s+task[:\s]+/i,'').trim();
+    data.tasks.m.push(t(uid(),txt));save();tab='plan';render();say('Added monthly task: '+txt);return;
+  }
+  if((m=l.match(/^(?:spent|spend|expense|kharch)\s+(\d+(?:\.\d+)?)\s*(.*)$/i))){
+    const amt=-Math.abs(+m[1]),note=m[2].trim()||'Expense';
+    data.money.push({id:uid(),d:iso(new Date()),a:amt,n:note});save();tab='save';render();say(`Logged expense ₹${Math.abs(amt)} (${note})`);return;
+  }
+  if((m=l.match(/^(?:save|saved|add\s+saving|income)\s+(\d+(?:\.\d+)?)\s*(.*)$/i))){
+    const amt=Math.abs(+m[1]),note=m[2].trim()||'Saving';
+    data.money.push({id:uid(),d:iso(new Date()),a:amt,n:note});save();tab='save';render();say(`Saved ₹${amt} (${note})`);return;
+  }
+  if((m=l.match(/^rate\s+([1-5])$/i))){
+    data.rate[iso(sel)]=+m[1];save();tab='plan';render();say(`Rated today ${m[1]}★`);return;
+  }
+  if(l.includes('mark all present')||l==='all present'){
+    data.att[iso(ad)]=Object.fromEntries(data.subs.map((_,i)=>[i,'P']));save();tab='att';render();say('Marked all subjects present.');return;
+  }
+  if(l.includes('no class')){
+    data.att[iso(ad)]=Object.fromEntries(data.subs.map((_,i)=>[i,'N']));save();tab='att';render();say('Marked no class today.');return;
+  }
+  if(l.includes('dark mode')||l==='dark'){data.uiMode='dark';save();applyAppearance();render();say('Switched to Dark Mode.');return}
+  if(l.includes('light mode')||l==='light'){data.uiMode='light';save();applyAppearance();render();say('Switched to Light Mode.');return}
+  if(l.includes('wallpaper')||l.includes('next bg')){if(data.theme.mode==='none')data.theme.mode=data.theme.board?'pinterest':'auto';loadDailyBg(true);say('Loading next wallpaper...');return}
+  if(l.includes('widget')){widgetMode=!widgetMode;render();say(widgetMode?'Widget mode ON':'Widget mode OFF');return}
+  if(l.includes('saving')||l.includes('money')||l.includes('balance')){
+    const tot=data.money.reduce((s,x)=>s+x.a,0);tab='save';render();say(`Total savings: ₹${tot.toLocaleString('en-IN')}`);return;
+  }
+  if(l.includes('attendance')||l.includes('attend')){
+    const st=data.subs.map((_,i)=>{const v=Object.values(data.att).map(o=>o[i]);return[v.filter(x=>x=='P').length,v.filter(x=>x=='P'||x=='A').length]});
+    tab='att';render();say(`Overall attendance: ${pct(add([0,0],...st))}%`);return;
+  }
+  if(l.includes('travel')||l.includes('location')){tab='travel';render();say('Opened Travel tab.');return}
+  if(l.includes('setting')){tab='settings';render();say('Opened Settings.');return}
+  if(l.includes('plan')||l.includes('home')){tab='plan';render();say('Opened Planner.');return}
+  if(l.includes('today')||l.includes('progress')){
+    const dp=pct(count('d',[iso(new Date())]));say(`Today's progress: ${dp}%`);return;
+  }
+  out.textContent='Commands: "add task ...", "spent 150 food", "save 500", "rate 5", "all present", "dark mode", "light mode", "next wallpaper", "attendance", "savings", "travel", "settings", "widget".';
+}
+
+window.addEventListener('beforeinstallprompt',(e)=>{e.preventDefault();deferredPrompt=e;$('ibtn').hidden=false});
+if('serviceWorker'in navigator&&location.protocol.startsWith('http')){navigator.serviceWorker.register('./sw.js').catch(()=>{})}
+applyAppearance();
+loadDailyBg(false);
+render();
+</script>
+</body>
+</html>
