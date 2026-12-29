@@ -67,6 +67,11 @@ body.light h2{color:#111318}
 .topbar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
 .topbar h1{margin:0;font-size:1.55rem;letter-spacing:-.4px;background:linear-gradient(90deg,var(--w),var(--y));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
 .chip{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;background:var(--card);border:1px solid var(--line);font-size:.82rem;color:var(--mut)}
+.hero-spacer{height:clamp(110px,22vh,210px);display:flex;align-items:flex-end;justify-content:space-between;padding:12px 4px;margin:4px 0 10px}
+.bg-gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin:14px 0 6px}
+.bg-tile{height:150px;border-radius:18px;background-size:cover;background-position:center;border:1px solid var(--line);opacity:.82;transition:transform .2s ease,opacity .2s ease}
+.bg-tile:hover{opacity:1;transform:translateY(-2px)}
+.lock-pill{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:999px;background:var(--card2);border:1px solid var(--line);font-size:.8rem;color:var(--mut)}
 
 /* Controls */
 button,input,select{font:inherit;color:var(--w);background:var(--btn);border:1px solid var(--line);border-radius:12px;padding:9px 12px;min-width:0;min-height:42px;transition:.15s ease}
@@ -177,9 +182,14 @@ body.widget .bento{grid-template-columns:1fr}
       </form>
       <div id="aiOut" class="mut" style="font-size:.86rem;margin-top:6px">Say "help" to see all commands I can run for you.</div>
     </div>
+    <div class="hero-spacer" id="heroSpacer">
+      <span class="chip" id="yearCycle">📅 Day 1 / 365</span>
+      <span class="chip" id="autoDateBadge">Q4 · Dec · W5</span>
+    </div>
     <p id="bday" class="mut" style="margin:4px 0 10px;font-size:.88rem"></p>
     <p id="warn" class="warn"></p>
     <main id="app"></main>
+    <div id="bgGallery" class="bg-gallery" hidden></div>
     <div class="row" id="foot" style="margin-top:14px">
       <button data-a="share" class="on">Save to Drive / Share</button>
       <button data-a="export">Save backup</button>
@@ -265,7 +275,10 @@ const ring=(p,l)=>{
 };
 const count=(type,keys)=>[keys.reduce((s,k)=>s+data.tasks[type].filter(x=>data.done[x.id+'|'+k]).length,0),data.tasks[type].length*keys.length];
 const add=(...a)=>a.reduce((s,x)=>[s[0]+x[0],s[1]+x[1]],[0,0]);
-const list=(type,key,title)=>`<div class="card"><h2>${title}</h2>${data.tasks[type].map(x=>`<div class="row"><input type="checkbox" data-a="tick" data-v="${x.id}|${key}" ${data.done[x.id+'|'+key]?'checked':''} aria-label="Done"><input class="grow" data-name="${type}|${x.id}" value="${esc(x.n)}" aria-label="Task">${btn('del',type+'|'+x.id,'✕')}</div>`).join('')}<form class="row" data-f="${type}"><input class="grow" name="n" placeholder="New task" required><button class="on">Add</button></form></div>`;
+const dayDiff=(d)=>{const a=new Date(d.getFullYear(),d.getMonth(),d.getDate()),n=new Date(),b=new Date(n.getFullYear(),n.getMonth(),n.getDate());return Math.round((b-a)/864e5)};
+const canRateOrTick=(d)=>{const diff=dayDiff(d);return diff>=0&&diff<=2};
+const canEditPlan=(d)=>dayDiff(d)<=2;
+const list=(type,key,title,allowTick=true,allowEdit=true)=>`<div class="card"><h2>${title}${!allowEdit?' <span class="lock-pill">🔒 Past Locked</span>':!allowTick?' <span class="lock-pill">📝 Future Plan Only</span>':''}</h2>${data.tasks[type].map(x=>`<div class="row"><input type="checkbox" data-a="tick" data-v="${x.id}|${key}" ${data.done[x.id+'|'+key]?'checked':''} ${allowTick?'':'disabled'} aria-label="Done"><input class="grow" data-name="${type}|${x.id}" value="${esc(x.n)}" ${allowEdit?'':'readonly'} aria-label="Task">${allowEdit?btn('del',type+'|'+x.id,'✕'):''}</div>`).join('')}${allowEdit?`<form class="row" data-f="${type}"><input class="grow" name="n" placeholder="New task" required><button class="on">Add</button></form>`:''}</div>`;
 
 async function hashPass(user,pass){
   const raw=`${user.trim().toLowerCase()}::${pass}`;
@@ -306,9 +319,11 @@ function plan(){
   const verdict=!r.length?'Abhi koi rating nahi hai.':avg>=4.5?'Zabardast!':avg>=3.5?'Bahut accha.':avg>=2.5?'Theek hai, thoda aur push.':'Agla din naya mauka hai.';
   const starCounts=[5,4,3,2,1].map(s=>r.filter(x=>x==s).length);
   const maxStar=Math.max(1,...starCounts);
+  const diff=dayDiff(sel),allowTick=canRateOrTick(sel),allowEdit=canEditPlan(sel);
+  const lockMsg=diff<0?'Future date: sirf To-Do plans add/edit kar sakte ho (rating locked).':diff>2?'2 din se purana record locked hai (read-only).':'Editable (Aaj + pichle 2 din tak).';
   return `<div class="bento">
     <div class="card full">
-      <div class="row">${btn('year',-1,'‹')}<b>${y}</b>${btn('year',1,'›')}${btn('today',0,'Today','on')}</div>
+      <div class="row"><b>${y} Cycle</b>${btn('today',0,'Today','on')}<span class="lock-pill">${lockMsg}</span></div>
       <div class="row">${range(0,3).map(i=>btn('q',i,`Q${i+1} ${MN[i*3]}–${MN[i*3+2]}`,i==q?'on':'')).join('')}</div>
       <div class="row">${range(q*3,q*3+2).map(i=>btn('month',i,MN[i],i==m?'on':'')).join('')}</div>
       <div class="row">${range(1,weeks).map(i=>btn('week',i,'W'+i,i==w?'on':'')).join('')}</div>
@@ -316,13 +331,13 @@ function plan(){
     </div>
     <div class="card meters">${ring(dp,'Day '+d)}${ring(wp,'Week '+w)}${ring(mp,MN[m])}</div>
     <div class="card">
-      <h2>Aaj ki rating, ${d} ${MN[m]}</h2>
-      <div class="row">${range(1,5).map(i=>btn('rate',i,'★ '+i,data.rate[iso(sel)]==i?'on':'')).join('')}</div>
+      <h2>Aaj ki rating, ${d} ${MN[m]} ${!allowTick?'<span class="lock-pill">🔒</span>':''}</h2>
+      <div class="row">${range(1,5).map(i=>`<button type="button" data-a="rate" data-v="${i}" class="${data.rate[iso(sel)]==i?'on':''}" ${allowTick?'':'disabled'}>★ ${i}</button>`).join('')}</div>
       <div class="bars">${[5,4,3,2,1].map((s,idx)=>`<div class="barcol"><small>${starCounts[idx]}</small><div class="bar" style="height:${Math.max(10,Math.round(starCounts[idx]*100/maxStar))}%"></div><small>${s}★</small></div>`).join('')}</div>
     </div>
-    <div class="full">${list('d',iso(sel),'Daily work')}</div>
-    ${list('w',mk+'-W'+w,'Week '+w+' work')}
-    ${list('m',mk,MN[m]+' work')}
+    <div class="full">${list('d',iso(sel),'Daily work',allowTick,allowEdit)}</div>
+    ${list('w',mk+'-W'+w,'Week '+w+' work',allowTick,allowEdit)}
+    ${list('m',mk,MN[m]+' work',allowTick,allowEdit)}
     <div class="card full">
       <h2>${MN[m]} result ${iso(new Date())>dk(n)?'(final)':'(abhi tak)'}</h2>
       <div class="row"><div class="meters">${ring(Math.round(avg*20),avg.toFixed(1)+'/5')}</div><div class="grow"><p style="margin:0 0 4px"><b>${verdict}</b></p><small>${r.length} din rate kiye · Total ${sum}/${r.length*5}</small></div></div>
@@ -596,7 +611,13 @@ function render(){
   $('mnav').innerHTML=tabs.map(([v,ic,l])=>`<button type="button" class="${v==tab?'on':''}" data-a="tab" data-v="${v}"><span style="font-size:1.1rem">${ic}</span><span>${l}</span></button>`).join('');
   $('app').innerHTML=widgetMode?widgetView():tab=='plan'?plan():tab=='save'?money():tab=='att'?attendance():tab=='travel'?travel():settings();
   const now=new Date(),today=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+  const startYr=new Date(now.getFullYear(),0,1),endYr=new Date(now.getFullYear()+1,0,1);
+  const yrDay=Math.floor((today-startYr)/864e5)+1,yrTotal=Math.round((endYr-startYr)/864e5);
+  if($('yearCycle'))$('yearCycle').textContent=`📅 Year Cycle: Day ${yrDay} / ${yrTotal} (${Math.round(yrDay*100/yrTotal)}%)`;
+  if($('autoDateBadge'))$('autoDateBadge').textContent=`Q${Math.floor(now.getMonth()/3)+1} · ${MN[now.getMonth()]} · W${Math.ceil(now.getDate()/7)} · ${now.toLocaleDateString('en-IN',{weekday:'short'})} ${now.getDate()}`;
+  $('heroSpacer').hidden=widgetMode;
   $('bday').textContent=data.bd.map(([n,m,d])=>{let x=new Date(today.getFullYear(),m,d);if(x<today)x.setFullYear(x.getFullYear()+1);const left=Math.round((x-today)/864e5);return '🎂 '+n+' ('+d+' '+MN[m]+'): '+(left?left+' din baaki':'aaj hai!')}).join(' · ');
+  renderBgGallery();
 }
 
 function go(y,m,from=1,to=dim(y,m)){const n=new Date();sel=n.getFullYear()==y&&n.getMonth()==m&&n.getDate()>=from&&n.getDate()<=to?n:new Date(y,m,from)}
@@ -629,9 +650,9 @@ document.onclick=e=>{
   if(a=='month')go(y,+v);
   if(a=='week')go(y,m,v*7-6,Math.min(v*7,dim(y,m)));
   if(a=='day')sel=new Date(y,m,+v);
-  if(a=='tick')b.checked?data.done[v]=1:delete data.done[v];
-  if(a=='rate'){const k=iso(sel);data.rate[k]==v?delete data.rate[k]:data.rate[k]=+v}
-  if(a=='del'){const[tp,id]=v.split('|');data.tasks[tp]=data.tasks[tp].filter(x=>x.id!=id)}
+  if(a=='tick'){if(!canRateOrTick(sel)){toast('Locked: Sirf aaj aur pichle 2 din edit ho sakte hain');return}b.checked?data.done[v]=1:delete data.done[v]}
+  if(a=='rate'){if(!canRateOrTick(sel)){toast('Rating sirf aaj aur pichle 2 din ke liye hai');return}const k=iso(sel);data.rate[k]==v?delete data.rate[k]:data.rate[k]=+v}
+  if(a=='del'){if(!canEditPlan(sel)){toast('Purana plan locked hai');return}const[tp,id]=v.split('|');data.tasks[tp]=data.tasks[tp].filter(x=>x.id!=id)}
   if(a=='unsave')data.money=data.money.filter(x=>x.id!=v);
   if(a=='untravel')data.travel=data.travel.filter(x=>x.id!=v);
   if(a=='delbd')data.bd.splice(+v,1);
@@ -724,15 +745,29 @@ async function fetchPinterestBoard(boardUrl){
   return urls;
 }
 
+function renderBgGallery(){
+  const g=$('bgGallery');if(!g)return;
+  if(widgetMode||data.theme.mode==='none'){g.hidden=true;return}
+  let pics=(data.theme.pics||[]).filter(u=>u!==data.theme.bg).slice(0,4);
+  if(!pics.length){
+    const today=iso(new Date());
+    pics=[1,2,3].map(i=>`https://picsum.photos/seed/${today}-g${i}/720/540`);
+  }
+  g.hidden=false;
+  g.innerHTML=pics.map(u=>`<div class="bg-tile" style="background-image:url('${esc(u)}')"></div>`).join('');
+}
+
 function applyBg(){
   const t=data.theme;
   if(t.mode==='none'||!t.bg){
     document.body.classList.remove('has-bg');
     document.body.style.backgroundImage='';
+    renderBgGallery();
     return;
   }
   document.body.classList.add('has-bg');
   document.body.style.backgroundImage=`url("${t.bg}")`;
+  renderBgGallery();
 }
 
 async function loadDailyBg(forceNew=false){
