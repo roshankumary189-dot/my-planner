@@ -1,4 +1,4 @@
-const CACHE_NAME = 'my-planner-v11';
+const CACHE_NAME = 'my-planner-v12';
 const ASSETS = ['./', './index.html', './manifest.json', './icon.svg', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (event) => {

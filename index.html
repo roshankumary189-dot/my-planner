@@ -27,6 +27,7 @@
   --line-strong:rgba(255,255,255,.22);
   --y:#ffb830;
   --y2:#ff7a18;
+  --y3:#38bdf8;
   --w:#f6f7fb;
   --mut:#9aa3b2;
   --dim:.42;
@@ -95,21 +96,24 @@ body::after{
 
 /* Blended Wallpaper Layer (from superb-marshmallow) */
 .bg-layer{display:none}
-body.has-bg #glBg{opacity:.26}
+body.has-bg #glBg{opacity:.08}
+body.has-bg::after{opacity:.18}
 body.has-bg .bg-layer{
   display:block;
   position:fixed;inset:0;z-index:-2;pointer-events:none;
   background-size:var(--bgFit,contain);
   background-position:var(--bgPos,center);
   background-repeat:no-repeat;
-  -webkit-mask-image:radial-gradient(ellipse 52% 86% at 50% 50%, #000 36%, rgba(0,0,0,.52) 66%, transparent 94%);
-  mask-image:radial-gradient(ellipse 52% 86% at 50% 50%, #000 36%, rgba(0,0,0,.52) 66%, transparent 94%);
 }
-body.has-bg .bg-layer::after{
+body.has-bg:not(.bg-cover) .bg-layer{
+  -webkit-mask-image:radial-gradient(ellipse 68% 92% at 50% 50%, #000 50%, rgba(0,0,0,.6) 76%, transparent 98%);
+  mask-image:radial-gradient(ellipse 68% 92% at 50% 50%, #000 50%, rgba(0,0,0,.6) 76%, transparent 98%);
+}
+body.has-bg:not(.bg-cover) .bg-layer::after{
   content:'';position:absolute;inset:0;pointer-events:none;
   background:
-    linear-gradient(90deg, var(--bg) 0%, transparent 22%, transparent 78%, var(--bg) 100%),
-    linear-gradient(180deg, color-mix(in srgb, var(--bg) 52%, transparent) 0%, transparent 16%, transparent 84%, var(--bg) 100%);
+    linear-gradient(90deg, var(--bg) 0%, transparent 14%, transparent 86%, var(--bg) 100%),
+    linear-gradient(180deg, color-mix(in srgb, var(--bg) 40%, transparent) 0%, transparent 12%, transparent 88%, var(--bg) 100%);
 }
 body.has-bg::before{
   content:'';position:fixed;inset:0;
@@ -568,6 +572,24 @@ input[type=checkbox]{width:22px;height:22px;min-height:22px;accent-color:var(--y
 .swatches{display:flex;gap:10px;flex-wrap:wrap}
 .swatch{width:32px;height:32px;min-height:32px;border-radius:50%;border:2px solid #fff5;padding:0}
 .swatch.active{outline:3px solid var(--w);outline-offset:2px}
+.hue-group{display:flex;flex-direction:column;gap:9px;margin:12px 0;padding:10px 12px;border-radius:16px;background:var(--card2);border:1px solid var(--line)}
+.hue-row{display:flex;align-items:center;gap:10px}
+.hue-dot{width:16px;height:16px;border-radius:50%;flex-shrink:0;border:2px solid rgba(255,255,255,.55);box-shadow:0 0 10px rgba(0,0,0,.35)}
+.hue-lbl{width:106px;flex-shrink:0;font-size:.82rem;font-weight:600;color:var(--mut)}
+.hue-lbl b{color:var(--w);font-variant-numeric:tabular-nums}
+.hue-slider{
+  flex:1;height:10px!important;min-height:10px!important;padding:0!important;border-radius:999px!important;
+  -webkit-appearance:none;appearance:none;border:none!important;cursor:pointer;
+  background:linear-gradient(90deg,#ff0000,#ffff00,#00ff00,#00ffff,#0000ff,#ff00ff,#ff0000)!important;
+}
+.hue-slider::-webkit-slider-thumb{
+  -webkit-appearance:none;width:18px;height:18px;border-radius:50%;
+  background:#fff;border:2px solid #0b1220;box-shadow:0 2px 8px rgba(0,0,0,.45);cursor:pointer;
+}
+.hue-slider::-moz-range-thumb{
+  width:18px;height:18px;border-radius:50%;
+  background:#fff;border:2px solid #0b1220;box-shadow:0 2px 8px rgba(0,0,0,.45);cursor:pointer;
+}
 
 /* IntersectionObserver Reveal & Slide Animations */
 .reveal{
@@ -713,6 +735,7 @@ body.widget .widget-exit-bar{display:flex}
 </div>
 
 <input type="file" id="file" accept=".json" hidden>
+<input type="file" id="bgFile" accept="image/*" hidden>
 <nav class="mnav" id="mnav"></nav>
 <div id="toast" class="toast" hidden></div>
 
@@ -769,6 +792,7 @@ try{
     data={...base(),...parsed};
     data.theme={...base().theme,...(parsed.theme||{})};
     data.sizes={...base().sizes,...(parsed.sizes||{})};
+    data.hues={...base().hues,...(parsed.hues||{})};
     data.profile={...base().profile,...(parsed.profile||{})};
     data.auth={...base().auth,...(parsed.auth||{})};
     if(typeof data.theme.vignette!=='number')data.theme.vignette=40;
@@ -1104,8 +1128,26 @@ function settingsGeneral(){
         <button type="button" class="${data.uiMode==='light'?'on':''}" data-a="uimode" data-v="light">☀️ Light</button>
       </div>
       <div class="row">
-        <span>Accent</span>
+        <span>Presets</span>
         <div class="swatches">${colors.map(([hex,name])=>`<button type="button" class="swatch ${data.accent===hex?'active':''}" style="background:${hex}" data-a="accent" data-v="${hex}" title="${name}"></button>`).join('')}</div>
+      </div>
+      <div class="hue-group">
+        <div class="hue-row">
+          <span class="hue-dot" id="hueDot1" style="background:var(--y)"></span>
+          <span class="hue-lbl">Primary <b id="hueVal1">${data.hues?.p??39}°</b></span>
+          <input type="range" class="hue-slider" id="hueRange1" min="0" max="360" value="${data.hues?.p??39}">
+        </div>
+        <div class="hue-row">
+          <span class="hue-dot" id="hueDot2" style="background:var(--y2)"></span>
+          <span class="hue-lbl">Secondary <b id="hueVal2">${data.hues?.s??25}°</b></span>
+          <input type="range" class="hue-slider" id="hueRange2" min="0" max="360" value="${data.hues?.s??25}">
+        </div>
+        <div class="hue-row">
+          <span class="hue-dot" id="hueDot3" style="background:var(--y3)"></span>
+          <span class="hue-lbl">3rd Color <b id="hueVal3">${data.hues?.t??199}°</b></span>
+          <input type="range" class="hue-slider" id="hueRange3" min="0" max="360" value="${data.hues?.t??199}">
+        </div>
+        <div class="row" style="margin:4px 0 0"><button type="button" data-a="resethues">Reset Colors</button></div>
       </div>
       <div class="row">
         <span>App Name</span>
@@ -1128,8 +1170,12 @@ function settingsGeneral(){
         <button class="on">Save & Fetch</button>
       </form>
       <div class="row">
-        <button type="button" data-a="newbg">Next Wallpaper</button>
-        <button type="button" data-a="clearbg">Shader Only</button>
+        <button type="button" data-a="autobg" class="${data.theme.mode==='auto'?'on':''}">🌄 Auto Daily</button>
+        <button type="button" data-a="newbg">🔄 Next Wallpaper</button>
+        <button type="button" data-a="uploadbg" class="${data.theme.mode==='custom'?'on':''}">📁 Upload Photo</button>
+        <button type="button" data-a="clearbg" class="${data.theme.mode==='none'?'on':''}">✨ Shader Only</button>
+      </div>
+      <div class="row">
         <select id="bgFitSel" title="Image Fit">
           <option value="contain" ${data.theme.fit!=='cover'?'selected':''}>Normal Size · Blended</option>
           <option value="cover" ${data.theme.fit==='cover'?'selected':''}>Fill Screen (Cover)</option>
@@ -1301,6 +1347,15 @@ function hexToRgb(hex){
   return[((n>>16)&255)/255,((n>>8)&255)/255,(n&255)/255];
 }
 
+function hslToHex(h,s=92,l=58){
+  h=((h%360)+360)%360;
+  s/=100;l/=100;
+  const k=n=>(n+h/30)%12;
+  const a=s*Math.min(l,1-l);
+  const f=n=>Math.round(255*(l-a*Math.max(-1,Math.min(k(n)-3,Math.min(9-k(n),1)))));
+  return '#'+[f(0),f(8),f(4)].map(v=>v.toString(16).padStart(2,'0')).join('');
+}
+
 function applyAppearance(){
   const isLight=data.uiMode==='light';
   document.body.classList.toggle('light',isLight);
@@ -1311,7 +1366,10 @@ function applyAppearance(){
   const dimV=Math.max(0,Math.min(100,data.theme.dim??42));
   const alpha=(cardOp/100).toFixed(2);
   document.body.classList.toggle('clear-cards',cardOp===0);
+  document.body.classList.toggle('bg-cover',(data.theme.fit||'contain')==='cover');
   r.setProperty('--y',data.accent||'#ffb830');
+  r.setProperty('--y2',data.accent2||'#ff7a18');
+  r.setProperty('--y3',data.accent3||'#38bdf8');
   r.setProperty('--dim',(dimV/100).toFixed(2));
   r.setProperty('--vignette',(vig/100).toFixed(2));
   r.setProperty('--uiScale',(sz.ui/100).toFixed(2));
@@ -1330,6 +1388,12 @@ function applyAppearance(){
   if($('uiScaleVal'))$('uiScaleVal').textContent=sz.ui+'%';
   if($('logoSzVal'))$('logoSzVal').textContent=sz.logo+'px';
   if($('padSzVal'))$('padSzVal').textContent=sz.pad+'px';
+  if($('hueVal1'))$('hueVal1').textContent=(data.hues?.p??39)+'°';
+  if($('hueVal2'))$('hueVal2').textContent=(data.hues?.s??25)+'°';
+  if($('hueVal3'))$('hueVal3').textContent=(data.hues?.t??199)+'°';
+  if($('hueDot1'))$('hueDot1').style.background=data.accent||'#ffb830';
+  if($('hueDot2'))$('hueDot2').style.background=data.accent2||'#ff7a18';
+  if($('hueDot3'))$('hueDot3').style.background=data.accent3||'#38bdf8';
 
   const title=data.title||'My Planner';
   document.title=title;
@@ -1536,6 +1600,9 @@ document.oninput=e=>{
   if(el.id=='uiScaleRange'){data.sizes.ui=+el.value;save();applyAppearance()}
   if(el.id=='logoSzRange'){data.sizes.logo=+el.value;save();applyAppearance()}
   if(el.id=='padSzRange'){data.sizes.pad=+el.value;save();applyAppearance()}
+  if(el.id=='hueRange1'){data.hues.p=+el.value;data.accent=hslToHex(data.hues.p,92,58);save();applyAppearance()}
+  if(el.id=='hueRange2'){data.hues.s=+el.value;data.accent2=hslToHex(data.hues.s,92,56);save();applyAppearance()}
+  if(el.id=='hueRange3'){data.hues.t=+el.value;data.accent3=hslToHex(data.hues.t,90,60);save();applyAppearance()}
   if(d.name){const[tp,id]=d.name.split('|'),it=data.tasks[tp]?.find(x=>x.id==id);if(it){it.n=el.value;save()}}
   if(d.gtitle){const g=data.goals.find(x=>x.id==d.gtitle);if(g){g.title=el.value;save()}}
   if(d.gnote){const g=data.goals.find(x=>x.id==d.gnote);if(g){g.note=el.value;save()}}
@@ -1558,12 +1625,35 @@ document.onchange=async e=>{
   if(el.id=='bgPosSel'){data.theme.pos=el.value;save();applyAppearance();return}
   if(d.name||d.sub||el.id=='titleIn'){render()}
   if(el.id=='goal'){data.goal=+el.value||0;save();render()}
+  if(el.id=='bgFile'){
+    const file=el.files?.[0];
+    if(!file)return;
+    try{
+      const dataUrl=await new Promise((res,rej)=>{
+        const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(file);
+      });
+      const img=await new Promise((res,rej)=>{
+        const im=new Image();im.onload=()=>res(im);im.onerror=rej;im.src=dataUrl;
+      });
+      const maxDim=1440,sc=Math.min(1,maxDim/Math.max(img.width,img.height));
+      const cv=document.createElement('canvas');
+      cv.width=Math.max(1,Math.round(img.width*sc));
+      cv.height=Math.max(1,Math.round(img.height*sc));
+      cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);
+      data.theme.bg=cv.toDataURL('image/jpeg',0.84);
+      data.theme.mode='custom';
+      data.theme.day=iso(new Date());
+      save();applyAppearance();render();toast('Wallpaper uploaded!');
+    }catch(err){toast('Could not load that image')}
+    el.value='';return;
+  }
   if(el.id=='file'){
     try{
       const j=JSON.parse(await el.files[0].text());if(!j.tasks||!j.done)throw 0;
       data={...base(),...j};
       data.theme={...base().theme,...(j.theme||{})};
       data.sizes={...base().sizes,...(j.sizes||{})};
+      data.hues={...base().hues,...(j.hues||{})};
       data.profile={...base().profile,...(j.profile||{})};
       data.auth={...base().auth,...(j.auth||{})};
       if(!Array.isArray(data.goals))data.goals=[];
@@ -1770,6 +1860,8 @@ function runAI(raw){
     uniform vec2 u_res;
     uniform float u_time;
     uniform vec3 u_accent;
+    uniform vec3 u_accent2;
+    uniform vec3 u_accent3;
     uniform float u_light;
     float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453123);}
     float noise(vec2 p){
@@ -1792,10 +1884,9 @@ function runAI(raw){
       float glow=smoothstep(0.42,0.92,fbm(p*1.25+vec2(n2*0.9,t*0.3)));
       vec3 darkBase=vec3(0.025,0.032,0.055);
       vec3 darkMid=vec3(0.06,0.08,0.14);
-      vec3 coolTint=vec3(0.08,0.34,0.48);
-      vec3 colDark=mix(darkBase,darkMid,ribbon*0.85)+u_accent*(glow*0.26+ribbon*0.10)+coolTint*(n1*0.16);
+      vec3 colDark=mix(darkBase,darkMid,ribbon*0.85)+u_accent*(glow*0.24)+u_accent2*(ribbon*0.14)+u_accent3*(n1*0.16);
       vec3 lightBase=vec3(0.92,0.94,0.97);
-      vec3 colLight=mix(lightBase,vec3(0.84,0.88,0.94),ribbon*0.7)+u_accent*(glow*0.14);
+      vec3 colLight=mix(lightBase,vec3(0.84,0.88,0.94),ribbon*0.7)+u_accent*(glow*0.10)+u_accent2*(ribbon*0.07)+u_accent3*(n1*0.08);
       vec3 col=mix(colDark,colLight,u_light);
       gl_FragColor=vec4(col,1.0);
     }
@@ -1817,6 +1908,8 @@ function runAI(raw){
   const uRes=gl.getUniformLocation(prog,'u_res');
   const uTime=gl.getUniformLocation(prog,'u_time');
   const uAcc=gl.getUniformLocation(prog,'u_accent');
+  const uAcc2=gl.getUniformLocation(prog,'u_accent2');
+  const uAcc3=gl.getUniformLocation(prog,'u_accent3');
   const uLight=gl.getUniformLocation(prog,'u_light');
 
   let dprCap=Math.min(window.devicePixelRatio||1,2);
@@ -1835,9 +1928,13 @@ function runAI(raw){
     if(dt>42){slowFrames++;if(slowFrames>18&&dprCap>0.75){dprCap=Math.max(0.75,dprCap-0.25);slowFrames=0;resize()}}
     else{slowFrames=Math.max(0,slowFrames-1)}
     const [ar,ag,ab]=hexToRgb(data.accent);
+    const [br,bg,bb]=hexToRgb(data.accent2);
+    const [cr,cg,cb]=hexToRgb(data.accent3);
     gl.uniform2f(uRes,canvas.width,canvas.height);
     gl.uniform1f(uTime,now*0.001);
     gl.uniform3f(uAcc,ar,ag,ab);
+    gl.uniform3f(uAcc2,br,bg,bb);
+    gl.uniform3f(uAcc3,cr,cg,cb);
     gl.uniform1f(uLight,data.uiMode==='light'?1.0:0.0);
     gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
     if(!reduce)requestAnimationFrame(draw);
