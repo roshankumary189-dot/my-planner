@@ -55,7 +55,14 @@ body.light{
 }
 
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{
+html{
+  margin:0;padding:0;
+  background:var(--bg);
+  height:auto;
+  overflow-y:auto;
+  overflow-x:clip;
+}
+body{
   margin:0;padding:0;
   background:var(--bg);
   color:var(--w);
@@ -63,8 +70,9 @@ html,body{
   font-size:calc(15px * var(--uiScale));
   line-height:1.48;
   min-height:100vh;
-  overflow-x:hidden;
-  overscroll-behavior-y:contain;
+  overflow-x:clip;
+  overflow-y:visible;
+  -webkit-overflow-scrolling:touch;
   -webkit-font-smoothing:antialiased;
   -moz-osx-font-smoothing:grayscale;
 }
@@ -1312,6 +1320,7 @@ function render(animateSlide=false){
   renderBgGallery();
   setupObservers();
   tickCountdowns();
+  if(lenis)requestAnimationFrame(()=>lenis.resize());
 }
 
 function go(y,m,from=1,to=dim(y,m)){const n=new Date();sel=n.getFullYear()==y&&n.getMonth()==m&&n.getDate()>=from&&n.getDate()<=to?n:new Date(y,m,from)}
@@ -1717,10 +1726,10 @@ function runAI(raw){
   requestAnimationFrame(draw);
 })();
 
-/* Lenis Smooth Scrolling */
+/* Lenis Smooth Scrolling (smooth wheel on desktop, native touch scroll on mobile) */
 window.addEventListener('load',()=>{
   if(typeof Lenis==='function'){
-    lenis=new Lenis({duration:1.15,smoothWheel:true,touchMultiplier:1.4});
+    lenis=new Lenis({duration:1.1,smoothWheel:true,syncTouch:false});
     const raf=(time)=>{lenis.raf(time);requestAnimationFrame(raf)};
     requestAnimationFrame(raf);
   }
